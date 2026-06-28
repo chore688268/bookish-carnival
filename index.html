@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>末日按钮 - 终极声效灾难版</title>
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: white;
+            font-family: sans-serif;
+            overflow: hidden;
+            text-align: center;
+            transition: .5s;
+        }
+        h1 {
+            margin-top: 60px;
+            font-size: 48px;
+        }
+        button {
+            margin-top: 80px;
+            font-size: 36px;
+            padding: 30px 80px;
+            background: #d60000;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: .2s;
+            box-shadow: 0 0 30px red;
+            outline: none;
+            z-index: 10;
+            position: relative;
+        }
+        button:hover {
+            transform: scale(1.08);
+        }
+        #msg {
+            margin-top: 40px;
+            font-size: 32px;
+            min-height: 60px;
+            z-index: 10;
+            position: relative;
+        }
+        .shake {
+            animation: shake .35s;
+        }
+        @keyframes shake {
+            0% { transform: translate(0); }
+            25% { transform: translate(8px); }
+            50% { transform: translate(-8px); }
+            75% { transform: translate(6px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>☢️ 末日按钮</h1>
+
+    <button id="action-btn" onclick="doom()">毁灭世界</button>
+
+    <div id="msg">你确定要按吗？</div>
+
+    <script>
+        let stage = 0;
+
+        const texts = [
+            "💥 城市爆炸！",
+            "🌋 火山喷发！",
+            "☄️ 陨石降临！",
+            "⚡ 全球雷暴！",
+            "🌪️ 龙卷风席卷！",
+            "🌊 海啸吞没大陆！",
+            "🌍 地球开始裂开！",
+            "🕳️ 黑洞出现！",
+            "🌌 宇宙崩塌！",
+            "💀 世界已经毁灭。"
+        ];
+
+        const colors = [
+            "#3a0000",
+            "#5b0000",
+            "#772200",
+            "#553366",
+            "#002244",
+            "#001111",
+            "#000000",
+            "#140014",
+            "#000022",
+            "#000000"
+        ];
+
+        // ===== DOOM SOUND SYSTEM (全套音效系统) =====
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+
+        function tone(type, freq, time, vol = 0.25) {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+
+            osc.type = type;
+            osc.frequency.value = freq;
+
+            osc.connect(gain);
+            gain.connect(audio.destination);
+
+            gain.gain.setValueAtTime(vol, audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(
+                0.0001,
+                audio.currentTime + time
+            );
+
+            osc.start();
+            osc.stop(audio.currentTime + time);
+        }
+
+        // 1. 点击按钮音效
+        function ClickSound() {
+            tone("triangle", 600, .08, .15);
+        }
+
+        // 2. 爆炸音效
+        function boom() {
+            tone("sawtooth", 70, 0.8, .45);
+            setTimeout(() => {
+                tone("square", 40, 1, .35);
+            }, 80);
+        }
+
+        // 3. 陨石音效（频率由高到低模拟下坠掠过）
+        function meteorSound() {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(800, audio.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audio.currentTime + 1.5);
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            gain.gain.setValueAtTime(0.2, audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 1.5);
+            osc.start();
+            osc.stop(audio.currentTime + 1.5);
+        }
+
+        // 4. 闪电音效（短促刺耳的锯齿波）
+        function thunder() {
+            tone("sawtooth", 150, 0.3, 0.3);
+            setTimeout(() => {
+                tone("square", 90, 0.4, 0.2);
+            }, 100);
+        }
+
+        // 5. 火山音效（低沉隆隆声）
+        function volcano() {
+            tone("triangle", 110, 1.2, 0.4);
+        }
+
+        // 6. 黑洞音效（空灵且带有空间感的音调变化）
+        function blackHoleSound() {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(200, audio.currentTime);
+            osc.frequency.linearRampToValueAtTime(50, audio.currentTime + 4.0);
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            gain.gain.setValueAtTime(0.3, audio.currentTime);
+            gain.gain.linearRampToValueAtTime(0.0001, audio.currentTime + 4.0);
+            osc.start();
+            osc.stop(audio.currentTime + 4.0);
+        }
+
+        // 7. 警报音效
+        function alarm() {
+            tone("square", 440, 0.5, 0.25);
+        }
+
+        // 8. 倒计时/系统心跳滴答声
+        function tick() {
+            tone("sine", 800, 0.05, 0.1);
+        }
+
+        // 9. 最终毁灭结束音效
+        function ending() {
+            tone("sawtooth", 55, 2.5, 0.5);
+        }
+
+
+        // ===== 视觉特效函数集合 =====
+        function effects(level) {
+            if (level >= 2) {
+                meteor();
+                meteorSound(); // 触发对应音效
+            }
+            if (level >= 3) {
+                thunder();     // 触发雷电声效与闪光
+            }
+            if (level >= 4) {
+                lava();
+                volcano();     // 触发火山隆隆声
+            }
+            explosion();
+            boom();            // 基础爆炸音效
+        }
+
+        function meteor() {
+            const m = document.createElement("div");
+            m.innerHTML = "☄️";
+            m.style.position = "fixed";
+            m.style.left = Math.random() * window.innerWidth + "px";
+            m.style.top = "-80px";
+            m.style.fontSize = (40 + Math.random() * 40) + "px";
+            m.style.transition = "2s linear";
+            m.style.zIndex = "5";
+            m.style.pointerEvents = "none";
+
+            document.body.appendChild(m);
+
+            requestAnimationFrame(() => {
+                m.style.top = window.innerHeight + 100 + "px";
+                m.style.left = parseFloat(m.style.left) + 200 + "px";
+            });
+
+            setTimeout(() => m.remove(), 2200);
+        }
+
+        function explosion() {
+            for (let i = 0; i < 25; i++) {
+                const p = document.createElement("div");
+                p.innerHTML = "💥";
+                p.style.position = "fixed";
+                p.style.left = window.innerWidth / 2 + "px";
+                p.style.top = window.innerHeight / 2 + "px";
+                p.style.fontSize = "20px";
+                p.style.pointerEvents = "none";
+                p.style.zIndex = "5";
+
+                document.body.appendChild(p);
+
+                const x = (Math.random() - 0.5) * 700;
+                const y = (Math.random() - 0.5) * 700;
+
+                p.animate([
+                    {
+                        transform: "translate(0,0) scale(1)",
+                        opacity: 1
+                    },
+                    {
+                        transform: `translate(${x}px,${y}px) scale(3)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: 900
+                });
+
+                setTimeout(() => p.remove(), 900);
+            }
+        }
+
+        let lavaStarted = false;
+
+        function lava() {
+            if (lavaStarted) return;
+            lavaStarted = true;
+
+            const l = document.createElement("div");
+            l.style.position = "fixed";
+            l.style.left = "0";
+            l.style.bottom = "0";
+            l.style.width = "100%";
+            l.style.height = "0";
+            l.style.background = "linear-gradient(red, orange, yellow)";
+            l.style.transition = "12s linear";
+            l.style.zIndex = "1";
+            l.style.pointerEvents = "none";
+
+            document.body.appendChild(l);
+
+            requestAnimationFrame(() => {
+                l.style.height = "45%";
+            });
+        }
+
+        // ===== 第三阶段：终极灾难特效函数 =====
+        function ultimateEffects(level) {
+            if (level >= 6) {
+                lightning();
+            }
+            if (level >= 7) {
+                nuke();
+            }
+            if (level >= 8) {
+                blackHole();
+                blackHoleSound(); // 触发黑洞音效
+            }
+            if (level >= 9) {
+                endMessage();
+                ending();        // 触发最终终结音效
+            }
+        }
+
+        function lightning() {
+            const flash = document.createElement("div");
+            flash.style.position = "fixed";
+            flash.style.left = "0";
+            flash.style.top = "0";
+            flash.style.width = "100%";
+            flash.style.height = "100%";
+            flash.style.background = "white";
+            flash.style.opacity = ".9";
+            flash.style.pointerEvents = "none";
+            flash.style.zIndex = "100";
+
+            document.body.appendChild(flash);
+
+            flash.animate([
+                { opacity: .9 },
+                { opacity: 0 }
+            ], {
+                duration: 180
+            });
+
+            setTimeout(() => flash.remove(), 180);
+        }
+
+        function nuke() {
+            const boom = document.createElement("div");
+            boom.innerHTML = "☢️";
+            boom.style.position = "fixed";
+            boom.style.left = "50%";
+            boom.style.top = "55%";
+            boom.style.transform = "translate(-50%,-50%)";
+            boom.style.fontSize = "40px";
+            boom.style.zIndex = "20";
+            boom.style.pointerEvents = "none";
+
+            document.body.appendChild(boom);
+
+            boom.animate([
+                { transform: "translate(-50%,-50%) scale(1)" },
+                { transform: "translate(-50%,-50%) scale(18)", opacity: 0 }
+            ], { 
+                duration: 1200,
+                fill: "forwards"
+            });
+
+            setTimeout(() => boom.remove(), 1200);
+        }
+
+        let hole;
+
+        function blackHole() {
+            if (hole) return;
+            hole = document.createElement("div");
+
+            hole.style.position = "fixed";
+            hole.style.left = "50%";
+            hole.style.top = "50%";
+            hole.style.width = "10px";
+            hole.style.height = "10px";
+            hole.style.borderRadius = "50%";
+            hole.style.background = "black";
+            hole.style.boxShadow = "0 0 40px purple";
+            hole.style.zIndex = "2";
+            hole.style.pointerEvents = "none";
+
+            document.body.appendChild(hole);
+
+            hole.animate([
+                { transform: "translate(-50%,-50%) scale(1)" },
+                { transform: "translate(-50%,-50%) scale(60)" }
+            ], {
+                duration: 8000,
+                fill: "forwards"
+            });
+        }
+
+        function endMessage() {
+            if (document.getElementById("ending")) return;
+            const txt = document.createElement("div");
+
+            txt.id = "ending";
+            txt.innerHTML = "💀<br>世界已终结";
+            txt.style.position = "fixed";
+            txt.style.left = "50%";
+            txt.style.top = "50%";
+            txt.style.transform = "translate(-50%,-50%)";
+            txt.style.fontSize = "64px";
+            txt.style.fontWeight = "bold";
+            txt.style.textAlign = "center";
+            txt.style.color = "white";
+            txt.style.textShadow = "0 0 20px red";
+            txt.style.zIndex = "1000";
+
+            document.body.appendChild(txt);
+
+            txt.animate([
+                { opacity: 0, transform: "translate(-50%,-40%)" },
+                { opacity: 1, transform: "translate(-50%,-50%)" }
+            ], {
+                duration: 2000,
+                fill: "forwards"
+            });
+        }
+
+        // ===== 第四阶段：世界毁灭动画 =====
+        let earth;
+        let apocalypseStarted = false;
+
+        function apocalypse() {
+            if (stage === 5) {
+                alarm(); // 在第5阶段刚触发世界毁灭动画时播放警报声
+            }
+
+            if (apocalypseStarted) return;
+            apocalypseStarted = true;
+
+            createEarth();
+            meteorRain();
+            fireOverlay();
+        }
+
+        function createEarth() {
+            earth = document.createElement("div");
+            earth.innerHTML = "🌍";
+            earth.style.position = "fixed";
+            earth.style.left = "50%";
+            earth.style.top = "35%";
+            earth.style.fontSize = "140px";
+            earth.style.transform = "translate(-50%,-50%)";
+            earth.style.transition = "2s";
+            earth.style.zIndex = "3";
+
+            document.body.appendChild(earth);
+
+            earth.animate([
+                { transform: "translate(-50%,-50%) rotate(0deg)" },
+                { transform: "translate(-50%,-50%) rotate(360deg)" }
+            ], {
+                duration: 4000,
+                iterations: Infinity
+            });
+        }
+
+        function meteorRain() {
+            setInterval(() => {
+                for (let i = 0; i < 4; i++) {
+                    const m = document.createElement("div");
+                    m.innerHTML = "☄️";
+                    m.style.position = "fixed";
+                    m.style.left = Math.random() * window.innerWidth + "px";
+                    m.style.top = "-60px";
+                    m.style.fontSize = (30 + Math.random() * 50) + "px";
+                    m.style.pointerEvents = "none";
+                    m.style.zIndex = "4";
+
+                    document.body.appendChild(m);
+
+                    const endX = Math.random() * window.innerWidth;
+
+                    m.animate([
+                        { transform: "translate(0,0)" },
+                        { transform: `translate(${endX}px,${window.innerHeight + 100}px)` }
+                    ], {
+                        duration: 1800 + Math.random() * 600,
+                        easing: "linear"
+                    });
+
+                    setTimeout(() => {
+                        m.remove();
+                        spark(endX, window.innerHeight - 80);
+                    }, 2200);
+                }
+            }, 600);
+        }
+
+        function spark(x, y) {
+            for (let i = 0; i < 12; i++) {
+                const s = document.createElement("div");
+                s.innerHTML = "✨";
+                s.style.position = "fixed";
+                s.style.left = x + "px";
+                s.style.top = y + "px";
+                s.style.fontSize = "18px";
+                s.style.pointerEvents = "none";
+                s.style.zIndex = "4";
+
+                document.body.appendChild(s);
+
+                const dx = (Math.random() - 0.5) * 250;
+                const dy = (Math.random() - 0.5) * 250;
+
+                s.animate([
+                    { transform: "translate(0,0)", opacity: 1 },
+                    { transform: `translate(${dx}px,${dy}px)`, opacity: 0 }
+                ], {
+                    duration: 900
+                });
+
+                setTimeout(() => s.remove(), 900);
+            }
+        }
+
+        function fireOverlay() {
+            const fire = document.createElement("div");
+            fire.style.position = "fixed";
+            fire.style.left = "0";
+            fire.style.bottom = "0";
+            fire.style.width = "100%";
+            fire.style.height = "120px";
+            fire.style.background = "linear-gradient(transparent, orange, red, #330000)";
+            fire.style.opacity = ".8";
+            fire.style.pointerEvents = "none";
+            fire.style.zIndex = "5";
+
+            document.body.appendChild(fire);
+        }
+
+        // 高阶段（stage > 5）持续的微震动效果 + 滴答声 (tick)
+        setInterval(() => {
+            if (stage > 5) {
+                document.body.classList.add("shake");
+                tick(); // 倒计时嘀嗒声
+                setTimeout(() => {
+                    document.body.classList.remove("shake");
+                }, 120);
+            }
+        }, 900);
+
+        // 核心逻辑：点击按钮触发末日进程
+        function doom() {
+            const btn = document.getElementById("action-btn");
+
+            // 0. 激活音频上下文并播放点击音效
+            if (audio.state === 'suspended') {
+                audio.resume();
+            }
+            ClickSound();
+
+            // 如果已经走完流程，直接重置页面
+            if (stage >= texts.length) {
+                location.reload();
+                return;
+            }
+
+            // 1. 基础页面震动效果
+            document.body.classList.add("shake");
+            setTimeout(() => {
+                document.body.classList.remove("shake");
+            }, 350);
+
+            // 2. 改变背景与文本
+            document.body.style.background = colors[stage];
+            document.getElementById("msg").innerHTML = texts[stage];
+            
+            // 3. 触发各阶段可视化特效与音效
+            effects(stage);
+            ultimateEffects(stage);
+
+            // 4. 触发旋转地球与陨石雨动画
+            if (stage >= 5) {
+                apocalypse();
+            }
+
+            stage++;
+
+            // 5. 末日进度到达终点时，更新按钮文字为重新开始
+            if (stage === texts.length) {
+                btn.innerHTML = "重新开始";
+            }
+        }
+    </script>
+
+</body>
+</html>
+   
